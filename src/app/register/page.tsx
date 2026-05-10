@@ -16,10 +16,11 @@ export default function RegisterPage() {
     const formData = new FormData(e.currentTarget);
     const result = await registerUser(formData);
     if (result?.error) {
-      setError(result.error);
+      setError(typeof result.error === 'string' ? result.error : 'Registration failed.');
       setLoading(false);
+    } else if (result?.success) {
+      window.location.href = '/';
     }
-    // On success, server redirects to /
   }
 
   return (

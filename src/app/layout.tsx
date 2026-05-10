@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Link from "next/link";
 import NavbarClient from "@/components/NavbarClient";
-import { getCurrentUser } from "@/app/actions/auth";
+import { getUser } from "@/app/actions/auth";
 import "./globals.css";
 
 const inter = Inter({
@@ -20,7 +20,7 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const user = await getCurrentUser();
+  const user = await getUser();
   const userInitial = user?.firstName?.[0]?.toUpperCase() ?? user?.email?.[0]?.toUpperCase() ?? null;
   const userName = user ? `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() : null;
 

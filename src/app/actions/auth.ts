@@ -1,121 +1,153 @@
 'use server';
 
-import { z } from 'zod';
-import { prisma } from '@/lib/prisma';
 import { cookies } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { z } from 'zod';
+import pool from '@/lib/db';
+import { RowDataPacket } from 'mysql2/promise';
 
-// ---- Validation Schemas ----
+// ---------- Schemas ----------
 const RegisterSchema = z.object({
-  firstName:      z.string().min(1, "First name is required"),
-  lastName:       z.string().min(1, "Last name is required"),
-  email:          z.string().email("Invalid email address"),
-  phone:          z.string().optional(),
-  city:           z.string().optional(),
-  country:        z.string().optional(),
-  additionalInfo: z.string().optional(),
-  password:       z.string().min(6, "Password must be at least 6 characters"),
+  firstName: z.string().min(1, 'First name is required'),
+  lastName: z.string().min(1, 'Last name is required'),
+  email: z.string().email('Invalid email'),
+  password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
 const LoginSchema = z.object({
-  email:    z.string().email("Invalid email address"),
-  password: z.string().min(1, "Password is required"),
+  email: z.string().email('Invalid email'),
+  password: z.string().min(1, 'Password is required'),
 });
 
-// ---- Register Action ----
+// ---------- Helpers ----------
+function hashPassword(password: string): string {
+  return Buffer.from(password).toString('base64');
+}
+
+function verifyPassword(password: string, hash: string): boolean {
+  return Buffer.from(password).toString('base64') === hash;
+}
+
+// ---------- Actions ----------
 export async function registerUser(formData: FormData) {
+  const raw = {
+    firstName: formData.get('firstName') as string,
+    lastName: formData.get('lastName') as string,
+    email: formData.get('email') as string,
+    password: formData.get('password') as string,
+  };
+
+  const parsed = RegisterSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { error: parsed.error.errors[0].message };
+  }
+
+  const { firstName, lastName, email, password } = parsed.data;
+
   try {
-    const raw = {
-      firstName:      formData.get('firstName'),
-      lastName:       formData.get('lastName'),
-      email:          formData.get('email'),
-      phone:          formData.get('phone') || undefined,
-      city:           formData.get('city') || undefined,
-      country:        formData.get('country') || undefined,
-      additionalInfo: formData.get('additionalInfo') || undefined,
-      password:       formData.get('password'),
-    };
-
-    const data = RegisterSchema.parse(raw);
-
-    // Check if user already exists
-    const existing = await prisma.user.findUnique({ where: { email: data.email } });
-    if (existing) {
+    // Check if email already exists
+    const [existing] = await pool.execute<RowDataPacket[]>(
+      'SELECT id FROM User WHERE email = ?',
+      [email]
+    );
+    if ((existing as RowDataPacket[]).length > 0) {
       return { error: 'An account with this email already exists.' };
     }
 
-    // Simple hash for hackathon (in production use bcrypt)
-    const passwordHash = Buffer.from(data.password).toString('base64');
+    const id = crypto.randomUUID();
+    const passwordHash = hashPassword(password);
 
-    const user = await prisma.user.create({
-      data: {
-        firstName:      data.firstName,
-        lastName:       data.lastName,
-        email:          data.email,
-        phone:          data.phone,
-        city:           data.city,
-        country:        data.country,
-        additionalInfo: data.additionalInfo,
-        passwordHash,
-      }
+    await pool.execute(
+      'INSERT INTO User (id, firstName, lastName, email, passwordHash, role, createdAt) VALUES (?, ?, ?, ?, ?, ?, NOW())',
+      [id, firstName, lastName, email, passwordHash, 'USER']
+    );
+
+    // Set session cookie
+    const cookieStore = await cookies();
+    cookieStore.set('traveloop_user', JSON.stringify({ id, firstName, lastName, email, role: 'USER' }), {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 60 * 60 * 24 * 7, // 7 days
+      path: '/',
     });
 
-    // Set session cookie
-    const cookieStore = await cookies();
-    cookieStore.set('traveloop_user', user.id, { httpOnly: true, maxAge: 60 * 60 * 24 * 7 });
-
-  } catch (err) {
-    if (err instanceof z.ZodError) {
-      return { error: err.errors[0].message };
-    }
+    return { success: true };
+  } catch (e) {
+    console.error('[registerUser]', e);
     return { error: 'Registration failed. Please try again.' };
   }
-
-  redirect('/');
 }
 
-// ---- Login Action ----
 export async function loginUser(formData: FormData) {
-  try {
-    const raw = {
-      email:    formData.get('email'),
-      password: formData.get('password'),
-    };
+  const raw = {
+    email: formData.get('email') as string,
+    password: formData.get('password') as string,
+  };
 
-    const data = LoginSchema.parse(raw);
-    const passwordHash = Buffer.from(data.password).toString('base64');
-
-    const user = await prisma.user.findUnique({ where: { email: data.email } });
-
-    if (!user || user.passwordHash !== passwordHash) {
-      return { error: 'Invalid email or password.' };
-    }
-
-    // Set session cookie
-    const cookieStore = await cookies();
-    cookieStore.set('traveloop_user', user.id, { httpOnly: true, maxAge: 60 * 60 * 24 * 7 });
-
-  } catch (err) {
-    if (err instanceof z.ZodError) {
-      return { error: err.errors[0].message };
-    }
-    return { error: 'Login failed. Please try again.' };
+  const parsed = LoginSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { error: parsed.error.errors[0].message };
   }
 
-  redirect('/');
+  const { email, password } = parsed.data;
+
+  try {
+    const [rows] = await pool.execute<RowDataPacket[]>(
+      'SELECT id, firstName, lastName, email, passwordHash, role FROM User WHERE email = ?',
+      [email]
+    );
+
+    const users = rows as RowDataPacket[];
+    if (users.length === 0) {
+      return { error: 'No account found with this email.' };
+    }
+
+    const user = users[0];
+    if (!verifyPassword(password, user.passwordHash as string)) {
+      return { error: 'Incorrect password.' };
+    }
+
+    const cookieStore = await cookies();
+    cookieStore.set('traveloop_user', JSON.stringify({
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      role: user.role,
+    }), {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: 60 * 60 * 24 * 7,
+      path: '/',
+    });
+
+    return { success: true };
+  } catch (e) {
+    console.error('[loginUser]', e);
+    return { error: 'Login failed. Please try again.' };
+  }
 }
 
-// ---- Logout Action ----
 export async function logoutUser() {
   const cookieStore = await cookies();
   cookieStore.delete('traveloop_user');
-  redirect('/login');
+  return { success: true };
 }
 
-// ---- Get Current User ----
-export async function getCurrentUser() {
-  const cookieStore = await cookies();
-  const userId = cookieStore.get('traveloop_user')?.value;
-  if (!userId) return null;
-  return prisma.user.findUnique({ where: { id: userId } });
+export async function getUser() {
+  try {
+    const cookieStore = await cookies();
+    const cookie = cookieStore.get('traveloop_user');
+    if (!cookie?.value) return null;
+    return JSON.parse(cookie.value) as {
+      id: string;
+      firstName: string;
+      lastName: string;
+      email: string;
+      role: string;
+    };
+  } catch {
+    return null;
+  }
 }
