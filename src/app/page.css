@@ -1,0 +1,139 @@
+.landing-container {
+  position: relative;
+  min-height: 100vh;
+  padding-bottom: 80px; /* Space for floating button */
+}
+
+.banner-section {
+  padding: var(--space-md) var(--space-xl);
+}
+
+.banner-image {
+  height: 300px;
+  background: linear-gradient(135deg, var(--color-primary), #1e3a8a);
+  border-radius: var(--radius-lg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-lg);
+  box-shadow: var(--shadow-md);
+}
+
+.banner-image h1 {
+  color: white;
+  font-size: 3rem;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.search-bar-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--color-bg-surface);
+  padding: var(--space-md);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.search-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--color-text-main);
+  padding: var(--space-sm);
+  outline: none;
+  font-size: 1rem;
+}
+
+.filters {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.filter-btn {
+  background: transparent;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-main);
+  padding: var(--space-xs) var(--space-sm);
+  border-radius: var(--radius-md);
+  transition: all var(--transition-fast);
+}
+
+.filter-btn:hover {
+  background: var(--color-border);
+}
+
+.selections-section {
+  padding: var(--space-xl);
+}
+
+.regional-grid {
+  display: flex;
+  gap: var(--space-md);
+  overflow-x: auto;
+  padding-bottom: var(--space-sm);
+}
+
+.regional-card {
+  flex: 0 0 150px;
+}
+
+.card-placeholder {
+  height: 150px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.previous-trips-section {
+  padding: var(--space-xl);
+}
+
+.trips-grid {
+  display: flex;
+  gap: var(--space-lg);
+}
+
+.trip-card {
+  flex: 1;
+}
+
+.trip-card-placeholder {
+  height: 300px;
+  background: var(--color-bg-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+
+.floating-action {
+  position: fixed;
+  bottom: var(--space-xl);
+  right: var(--space-xl);
+}
+
+.plan-btn {
+  padding: var(--space-md) var(--space-xl);
+  font-size: 1.2rem;
+  box-shadow: var(--shadow-lg);
+}
+
+.card-label, .trip-card-label {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(4px);
+  color: white;
+  padding: var(--space-sm);
+  font-weight: 600;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+.card-placeholder, .trip-card-placeholder {
+  position: relative;
+  overflow: hidden;
+}

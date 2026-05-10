@@ -1,0 +1,109 @@
+.plan-trip-page {
+  padding-top: var(--space-xl);
+  padding-bottom: var(--space-2xl);
+}
+
+.plan-form-section {
+  max-width: 600px;
+  margin: 0 auto var(--space-2xl) auto;
+}
+
+.plan-form-section h2 {
+  margin-bottom: var(--space-xl);
+  text-align: center;
+}
+
+.form-group-horizontal {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--space-md);
+}
+
+.form-group-horizontal label {
+  flex: 0 0 150px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.form-group-horizontal .input-field {
+  flex: 1;
+}
+
+.suggestions-section {
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-xl);
+}
+
+.suggestions-section h3 {
+  margin-bottom: var(--space-xl);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.suggestions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-lg);
+}
+
+.suggestion-card {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.suggestion-placeholder {
+  height: 250px;
+  background: linear-gradient(to bottom right, var(--color-bg-surface), #334155);
+}
+
+.suggestion-label {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: rgba(15,23,42,0.75);
+  padding: 8px;
+  color: white;
+  text-align: center;
+  font-weight: 600;
+}
+
+.suggestion-card {
+  cursor: pointer;
+  border: 2px solid transparent;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-bg-surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.suggestion-card:hover {
+  border-color: var(--color-primary);
+  transform: translateY(-2px);
+}
+
+.suggestion-card.selected {
+  border-color: var(--color-secondary);
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.3);
+}
+
+.plan-error {
+  background: rgba(239, 68, 68, 0.15);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  color: #fca5a5;
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  margin-bottom: var(--space-md);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-lg);
+}
